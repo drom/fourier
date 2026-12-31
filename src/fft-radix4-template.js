@@ -48,7 +48,7 @@ asms.forEach(function (asm) {
 exports.fft_radix4_f<%= bitbase + '_' + N + '_' + (asm ? 'asm' : 'raw') %> = function (stdlib, foreign, buffer) {
 <%= asm ? '  \'use asm\';' : '' %>
   var sin = stdlib.Math.sin,
-<% if (log2base === 2) { %>        fround = stdlib.Math.fround,<% } %>
+<% if (asm && log2base === 2) { %>    fround = stdlib.Math.fround,<% } %>
     data = new stdlib.Float<%= bitbase %>Array(buffer),
     twoPiByN = <%= 2 * Math.PI / N %>;
 

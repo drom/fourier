@@ -14,7 +14,7 @@ fs.readFile(
     const t = template(data);
     console.log(t({
       asms: [false],
-      bases: [3],
+      bases: [2, 3],
       sizes: [4, 2, 10, 6]
     }));
   }

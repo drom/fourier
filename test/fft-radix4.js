@@ -100,6 +100,40 @@ describe('DFT ' + len, function () {
         compare(res[1], refImag, 'imag');
         done();
     });
+
+    it('random fft-radix4-f32-raw vs. idft-double', function (done) {
+        var refReal = new Float64Array(len),
+            refImag = new Float64Array(len),
+            real = new Float32Array(len),
+            imag = new Float32Array(len),
+            res;
+
+        for (i = 0; i < len; i++) {
+            real[i] = Math.random() - 0.5;
+            imag[i] = Math.random() - 0.5;
+            refReal[i] = real[i];
+            refImag[i] = imag[i];
+        }
+
+        heap = lib.custom.alloc(len, 2);
+
+        fn = lib.radix4Custom['fft_radix4_f32_' + len + '_raw'](stdlib, null, heap);
+        fn.init();
+
+        lib.custom.array2heap(real, new Float32Array(heap), len, 0);
+        lib.custom.array2heap(imag, new Float32Array(heap), len, len);
+
+        fn.transform();
+
+        lib.custom.heap2array(new Float32Array(heap), real, len, 0);
+        lib.custom.heap2array(new Float32Array(heap), imag, len, len);
+
+        res = lib.idft(real, imag);
+
+        compare(res[0], refReal, 'real');
+        compare(res[1], refImag, 'imag');
+        done();
+    });
 });
 
 /* eslint no-console: 0 */
