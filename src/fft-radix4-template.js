@@ -94,39 +94,32 @@ exports.fft_radix4_f<%= bitbase + '_' + N + '_' + (asm ? 'asm' : 'raw') %> = fun
       ileg = 0,
       width = 0;
 
-    console.log(data);
+    // element permutation (base-4 digit reversal)
+    for (i = 0; (i | 0) < <%= base * N %>; i = (i + <%= base %>) | 0) {
+      var x = (i | 0) >> <%= log2base %>;
+      j = 0;
+      for (k = 0; (k | 0) < <%= i / log2radix %>; k = (k + 1) | 0) {
+        j = j << <%= log2radix %>;
+        j = j | (x & 3);
+        x = x >> <%= log2radix %>;
+      }
+      j = j << <%= log2base %>;
+      if ((j | 0) > (i | 0)) {
+        var tmpReal = <%= F %>(data[i >> <%= log2base %>]);
+        data[i >> <%= log2base %>] = <%= F %>(data[j >> <%= log2base %>]);
+        data[j >> <%= log2base %>] = <%= F %>(tmpReal);
 
-    // element permutation
-    // for (i = 0; (i | 0) < <%= base * N %>; i = (i + <%= base %>) | 0) {
-    //     // digit reversal
-    //     var x = (i | 0) >> <%= log2base %>;
-    //     j = 0;
-    //     for (k = 0; (k | 0) < <%= i %>; k = (k + 1) | 0) {
-    //         j = j << 1;
-    //         j = j | (x & 1);
-    //         x = x >> 1;
-    //     }
-    //     j = j << <%= log2base %>;
-    //     if ((j | 0) > (i | 0)) {
-    //
-    //         var tmpReal = <%= F %>(data[i >> <%= log2base %>]);
-    //         data[i >> <%= log2base %>] = <%= F %>(data[j >> <%= log2base %>]);
-    //         data[j >> <%= log2base %>] = <%= F %>(tmpReal);
-    //
-    //         var tmpImag = <%= F %>(data[((i + <%= base * N %>) | 0) >> <%= log2base %>]);
-    //         data[((i + <%= base * N %>) | 0) >> <%= log2base %>] = <%= F %>(data[((j + <%= base * N %>) | 0) >> <%= log2base %>]);
-    //         data[((j + <%= base * N %>) | 0) >> <%= log2base %>] = <%= F %>(tmpImag);
-    //     }
-    // }
-
+        var tmpImag = <%= F %>(data[((i + <%= base * N %>) | 0) >> <%= log2base %>]);
+        data[((i + <%= base * N %>) | 0) >> <%= log2base %>] = <%= F %>(data[((j + <%= base * N %>) | 0) >> <%= log2base %>]);
+        data[((j + <%= base * N %>) | 0) >> <%= log2base %>] = <%= F %>(tmpImag);
+      }
+    }
 
     var step = <%= base * Nh %>;
     var leg = <%= base %>;
 
     // decimation-in-time
     // data is in normal order
-
-    console.log(data);
 
     for (width = <%= base * radix %>; (width | 0) <= <%= base * N %>; width = (width << <%= log2radix %>) | 0) {
       // per layer
@@ -135,7 +128,7 @@ exports.fft_radix4_f<%= bitbase + '_' + N + '_' + (asm ? 'asm' : 'raw') %> = fun
 
       for (i = 0; (i | 0) < <%= base * N %>; i = (i + width) | 0) {
         // per butterfly group
-        k = <%= base * 2 * N %>;
+        k = 0;
         ileg = (i + leg) | 0;
 
         for (j = i; (j | 0) < (ileg | 0); j = (j + <%= base %>) | 0) {
@@ -151,16 +144,16 @@ exports.fft_radix4_f<%= bitbase + '_' + N + '_' + (asm ? 'asm' : 'raw') %> = fun
           var y_im<%= idx %> = <%= F %>(data[daddr_im<%= idx %> >> <%= log2base %>]);<% } %>
           // Twiddle addresses
 <% for(var idx = 0; idx < 4; idx++) { %>
-          var taddr_re<%= idx %> = <%= idx %> * k;
-          var taddr_im<%= idx %> = taddr_re<%= idx %> + <%= base * Nq %>;<% } %>
+          var taddr_re<%= idx %> = <%= base * 2 * N %> + <%= idx %> * k;
+          var taddr_im<%= idx %> = taddr_re<%= idx %> + <%= base * Nh %>;<% } %>
           // Load twiddles
 <% for(var idx = 0; idx < 4; idx++) { %>
           var sin<%= idx %> = <%= F %>(data[taddr_re<%= idx %> >> <%= log2base %>]);
           var cos<%= idx %> = <%= F %>(data[taddr_im<%= idx %> >> <%= log2base %>]);<% } %>
           // complex multiplication
 <% for(var idx = 0; idx < 4; idx++) { %>
-          var x_re<%= idx %> = <%= F %>(<%= F %>(<%= F %>(y_im<%= idx %>) * <%= F %>(sin<%= idx %>)) + <%= F %>(<%= F %>(y_re<%= idx %>) * <%= F %>(sin<%= idx %>)));
-          var x_im<%= idx %> = <%= F %>(<%= F %>(<%= F %>(y_im<%= idx %>) * <%= F %>(cos<%= idx %>)) - <%= F %>(<%= F %>(y_re<%= idx %>) * <%= F %>(cos<%= idx %>)));
+          var x_re<%= idx %> = <%= F %>(<%= F %>(<%= F %>(y_im<%= idx %>) * <%= F %>(sin<%= idx %>)) + <%= F %>(<%= F %>(y_re<%= idx %>) * <%= F %>(cos<%= idx %>)));
+          var x_im<%= idx %> = <%= F %>(<%= F %>(<%= F %>(y_im<%= idx %>) * <%= F %>(cos<%= idx %>)) - <%= F %>(<%= F %>(y_re<%= idx %>) * <%= F %>(sin<%= idx %>)));
 <% } %>
           // Radix-4 butterfly
 
@@ -200,7 +193,6 @@ exports.fft_radix4_f<%= bitbase + '_' + N + '_' + (asm ? 'asm' : 'raw') %> = fun
       step = step >> <%= log2radix %>;
       leg = leg << <%= log2radix %>;
     }
-    console.log(data);
   }
 
   return {

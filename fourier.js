@@ -10412,39 +10412,32 @@ exports.fft_radix4_f64_16_raw = function (stdlib, foreign, buffer) {
       ileg = 0,
       width = 0;
 
-    console.log(data);
+    // element permutation (base-4 digit reversal)
+    for (i = 0; (i | 0) < 128; i = (i + 8) | 0) {
+      var x = (i | 0) >> 3;
+      j = 0;
+      for (k = 0; (k | 0) < 2; k = (k + 1) | 0) {
+        j = j << 2;
+        j = j | (x & 3);
+        x = x >> 2;
+      }
+      j = j << 3;
+      if ((j | 0) > (i | 0)) {
+        var tmpReal = (data[i >> 3]);
+        data[i >> 3] = (data[j >> 3]);
+        data[j >> 3] = (tmpReal);
 
-    // element permutation
-    // for (i = 0; (i | 0) < 128; i = (i + 8) | 0) {
-    //     // digit reversal
-    //     var x = (i | 0) >> 3;
-    //     j = 0;
-    //     for (k = 0; (k | 0) < 4; k = (k + 1) | 0) {
-    //         j = j << 1;
-    //         j = j | (x & 1);
-    //         x = x >> 1;
-    //     }
-    //     j = j << 3;
-    //     if ((j | 0) > (i | 0)) {
-    //
-    //         var tmpReal = (data[i >> 3]);
-    //         data[i >> 3] = (data[j >> 3]);
-    //         data[j >> 3] = (tmpReal);
-    //
-    //         var tmpImag = (data[((i + 128) | 0) >> 3]);
-    //         data[((i + 128) | 0) >> 3] = (data[((j + 128) | 0) >> 3]);
-    //         data[((j + 128) | 0) >> 3] = (tmpImag);
-    //     }
-    // }
-
+        var tmpImag = (data[((i + 128) | 0) >> 3]);
+        data[((i + 128) | 0) >> 3] = (data[((j + 128) | 0) >> 3]);
+        data[((j + 128) | 0) >> 3] = (tmpImag);
+      }
+    }
 
     var step = 32;
     var leg = 8;
 
     // decimation-in-time
     // data is in normal order
-
-    console.log(data);
 
     for (width = 32; (width | 0) <= 128; width = (width << 2) | 0) {
       // per layer
@@ -10456,7 +10449,7 @@ exports.fft_radix4_f64_16_raw = function (stdlib, foreign, buffer) {
 
       for (i = 0; (i | 0) < 128; i = (i + width) | 0) {
         // per butterfly group
-        k = 256;
+        k = 0;
         ileg = (i + leg) | 0;
 
         for (j = i; (j | 0) < (ileg | 0); j = (j + 8) | 0) {
@@ -10484,14 +10477,14 @@ exports.fft_radix4_f64_16_raw = function (stdlib, foreign, buffer) {
           var y_im3 = (data[daddr_im3 >> 3]);
           // Twiddle addresses
 
-          var taddr_re0 = 0 * k;
-          var taddr_im0 = taddr_re0 + 16;
-          var taddr_re1 = 1 * k;
-          var taddr_im1 = taddr_re1 + 16;
-          var taddr_re2 = 2 * k;
-          var taddr_im2 = taddr_re2 + 16;
-          var taddr_re3 = 3 * k;
-          var taddr_im3 = taddr_re3 + 16;
+          var taddr_re0 = 256 + 0 * k;
+          var taddr_im0 = taddr_re0 + 32;
+          var taddr_re1 = 256 + 1 * k;
+          var taddr_im1 = taddr_re1 + 32;
+          var taddr_re2 = 256 + 2 * k;
+          var taddr_im2 = taddr_re2 + 32;
+          var taddr_re3 = 256 + 3 * k;
+          var taddr_im3 = taddr_re3 + 32;
           // Load twiddles
 
           var sin0 = (data[taddr_re0 >> 3]);
@@ -10504,17 +10497,17 @@ exports.fft_radix4_f64_16_raw = function (stdlib, foreign, buffer) {
           var cos3 = (data[taddr_im3 >> 3]);
           // complex multiplication
 
-          var x_re0 = (((y_im0) * (sin0)) + ((y_re0) * (sin0)));
-          var x_im0 = (((y_im0) * (cos0)) - ((y_re0) * (cos0)));
+          var x_re0 = (((y_im0) * (sin0)) + ((y_re0) * (cos0)));
+          var x_im0 = (((y_im0) * (cos0)) - ((y_re0) * (sin0)));
 
-          var x_re1 = (((y_im1) * (sin1)) + ((y_re1) * (sin1)));
-          var x_im1 = (((y_im1) * (cos1)) - ((y_re1) * (cos1)));
+          var x_re1 = (((y_im1) * (sin1)) + ((y_re1) * (cos1)));
+          var x_im1 = (((y_im1) * (cos1)) - ((y_re1) * (sin1)));
 
-          var x_re2 = (((y_im2) * (sin2)) + ((y_re2) * (sin2)));
-          var x_im2 = (((y_im2) * (cos2)) - ((y_re2) * (cos2)));
+          var x_re2 = (((y_im2) * (sin2)) + ((y_re2) * (cos2)));
+          var x_im2 = (((y_im2) * (cos2)) - ((y_re2) * (sin2)));
 
-          var x_re3 = (((y_im3) * (sin3)) + ((y_re3) * (sin3)));
-          var x_im3 = (((y_im3) * (cos3)) - ((y_re3) * (cos3)));
+          var x_re3 = (((y_im3) * (sin3)) + ((y_re3) * (cos3)));
+          var x_im3 = (((y_im3) * (cos3)) - ((y_re3) * (sin3)));
 
           // Radix-4 butterfly
 
@@ -10563,7 +10556,6 @@ exports.fft_radix4_f64_16_raw = function (stdlib, foreign, buffer) {
       step = step >> 2;
       leg = leg << 2;
     }
-    console.log(data);
   }
 
   return {
@@ -10621,39 +10613,32 @@ exports.fft_radix4_f64_4_raw = function (stdlib, foreign, buffer) {
       ileg = 0,
       width = 0;
 
-    console.log(data);
+    // element permutation (base-4 digit reversal)
+    for (i = 0; (i | 0) < 32; i = (i + 8) | 0) {
+      var x = (i | 0) >> 3;
+      j = 0;
+      for (k = 0; (k | 0) < 1; k = (k + 1) | 0) {
+        j = j << 2;
+        j = j | (x & 3);
+        x = x >> 2;
+      }
+      j = j << 3;
+      if ((j | 0) > (i | 0)) {
+        var tmpReal = (data[i >> 3]);
+        data[i >> 3] = (data[j >> 3]);
+        data[j >> 3] = (tmpReal);
 
-    // element permutation
-    // for (i = 0; (i | 0) < 32; i = (i + 8) | 0) {
-    //     // digit reversal
-    //     var x = (i | 0) >> 3;
-    //     j = 0;
-    //     for (k = 0; (k | 0) < 2; k = (k + 1) | 0) {
-    //         j = j << 1;
-    //         j = j | (x & 1);
-    //         x = x >> 1;
-    //     }
-    //     j = j << 3;
-    //     if ((j | 0) > (i | 0)) {
-    //
-    //         var tmpReal = (data[i >> 3]);
-    //         data[i >> 3] = (data[j >> 3]);
-    //         data[j >> 3] = (tmpReal);
-    //
-    //         var tmpImag = (data[((i + 32) | 0) >> 3]);
-    //         data[((i + 32) | 0) >> 3] = (data[((j + 32) | 0) >> 3]);
-    //         data[((j + 32) | 0) >> 3] = (tmpImag);
-    //     }
-    // }
-
+        var tmpImag = (data[((i + 32) | 0) >> 3]);
+        data[((i + 32) | 0) >> 3] = (data[((j + 32) | 0) >> 3]);
+        data[((j + 32) | 0) >> 3] = (tmpImag);
+      }
+    }
 
     var step = 8;
     var leg = 8;
 
     // decimation-in-time
     // data is in normal order
-
-    console.log(data);
 
     for (width = 32; (width | 0) <= 32; width = (width << 2) | 0) {
       // per layer
@@ -10665,7 +10650,7 @@ exports.fft_radix4_f64_4_raw = function (stdlib, foreign, buffer) {
 
       for (i = 0; (i | 0) < 32; i = (i + width) | 0) {
         // per butterfly group
-        k = 64;
+        k = 0;
         ileg = (i + leg) | 0;
 
         for (j = i; (j | 0) < (ileg | 0); j = (j + 8) | 0) {
@@ -10693,14 +10678,14 @@ exports.fft_radix4_f64_4_raw = function (stdlib, foreign, buffer) {
           var y_im3 = (data[daddr_im3 >> 3]);
           // Twiddle addresses
 
-          var taddr_re0 = 0 * k;
-          var taddr_im0 = taddr_re0 + 4;
-          var taddr_re1 = 1 * k;
-          var taddr_im1 = taddr_re1 + 4;
-          var taddr_re2 = 2 * k;
-          var taddr_im2 = taddr_re2 + 4;
-          var taddr_re3 = 3 * k;
-          var taddr_im3 = taddr_re3 + 4;
+          var taddr_re0 = 64 + 0 * k;
+          var taddr_im0 = taddr_re0 + 8;
+          var taddr_re1 = 64 + 1 * k;
+          var taddr_im1 = taddr_re1 + 8;
+          var taddr_re2 = 64 + 2 * k;
+          var taddr_im2 = taddr_re2 + 8;
+          var taddr_re3 = 64 + 3 * k;
+          var taddr_im3 = taddr_re3 + 8;
           // Load twiddles
 
           var sin0 = (data[taddr_re0 >> 3]);
@@ -10713,17 +10698,17 @@ exports.fft_radix4_f64_4_raw = function (stdlib, foreign, buffer) {
           var cos3 = (data[taddr_im3 >> 3]);
           // complex multiplication
 
-          var x_re0 = (((y_im0) * (sin0)) + ((y_re0) * (sin0)));
-          var x_im0 = (((y_im0) * (cos0)) - ((y_re0) * (cos0)));
+          var x_re0 = (((y_im0) * (sin0)) + ((y_re0) * (cos0)));
+          var x_im0 = (((y_im0) * (cos0)) - ((y_re0) * (sin0)));
 
-          var x_re1 = (((y_im1) * (sin1)) + ((y_re1) * (sin1)));
-          var x_im1 = (((y_im1) * (cos1)) - ((y_re1) * (cos1)));
+          var x_re1 = (((y_im1) * (sin1)) + ((y_re1) * (cos1)));
+          var x_im1 = (((y_im1) * (cos1)) - ((y_re1) * (sin1)));
 
-          var x_re2 = (((y_im2) * (sin2)) + ((y_re2) * (sin2)));
-          var x_im2 = (((y_im2) * (cos2)) - ((y_re2) * (cos2)));
+          var x_re2 = (((y_im2) * (sin2)) + ((y_re2) * (cos2)));
+          var x_im2 = (((y_im2) * (cos2)) - ((y_re2) * (sin2)));
 
-          var x_re3 = (((y_im3) * (sin3)) + ((y_re3) * (sin3)));
-          var x_im3 = (((y_im3) * (cos3)) - ((y_re3) * (cos3)));
+          var x_re3 = (((y_im3) * (sin3)) + ((y_re3) * (cos3)));
+          var x_im3 = (((y_im3) * (cos3)) - ((y_re3) * (sin3)));
 
           // Radix-4 butterfly
 
@@ -10772,7 +10757,6 @@ exports.fft_radix4_f64_4_raw = function (stdlib, foreign, buffer) {
       step = step >> 2;
       leg = leg << 2;
     }
-    console.log(data);
   }
 
   return {
@@ -10830,39 +10814,32 @@ exports.fft_radix4_f64_1024_raw = function (stdlib, foreign, buffer) {
       ileg = 0,
       width = 0;
 
-    console.log(data);
+    // element permutation (base-4 digit reversal)
+    for (i = 0; (i | 0) < 8192; i = (i + 8) | 0) {
+      var x = (i | 0) >> 3;
+      j = 0;
+      for (k = 0; (k | 0) < 5; k = (k + 1) | 0) {
+        j = j << 2;
+        j = j | (x & 3);
+        x = x >> 2;
+      }
+      j = j << 3;
+      if ((j | 0) > (i | 0)) {
+        var tmpReal = (data[i >> 3]);
+        data[i >> 3] = (data[j >> 3]);
+        data[j >> 3] = (tmpReal);
 
-    // element permutation
-    // for (i = 0; (i | 0) < 8192; i = (i + 8) | 0) {
-    //     // digit reversal
-    //     var x = (i | 0) >> 3;
-    //     j = 0;
-    //     for (k = 0; (k | 0) < 10; k = (k + 1) | 0) {
-    //         j = j << 1;
-    //         j = j | (x & 1);
-    //         x = x >> 1;
-    //     }
-    //     j = j << 3;
-    //     if ((j | 0) > (i | 0)) {
-    //
-    //         var tmpReal = (data[i >> 3]);
-    //         data[i >> 3] = (data[j >> 3]);
-    //         data[j >> 3] = (tmpReal);
-    //
-    //         var tmpImag = (data[((i + 8192) | 0) >> 3]);
-    //         data[((i + 8192) | 0) >> 3] = (data[((j + 8192) | 0) >> 3]);
-    //         data[((j + 8192) | 0) >> 3] = (tmpImag);
-    //     }
-    // }
-
+        var tmpImag = (data[((i + 8192) | 0) >> 3]);
+        data[((i + 8192) | 0) >> 3] = (data[((j + 8192) | 0) >> 3]);
+        data[((j + 8192) | 0) >> 3] = (tmpImag);
+      }
+    }
 
     var step = 2048;
     var leg = 8;
 
     // decimation-in-time
     // data is in normal order
-
-    console.log(data);
 
     for (width = 32; (width | 0) <= 8192; width = (width << 2) | 0) {
       // per layer
@@ -10874,7 +10851,7 @@ exports.fft_radix4_f64_1024_raw = function (stdlib, foreign, buffer) {
 
       for (i = 0; (i | 0) < 8192; i = (i + width) | 0) {
         // per butterfly group
-        k = 16384;
+        k = 0;
         ileg = (i + leg) | 0;
 
         for (j = i; (j | 0) < (ileg | 0); j = (j + 8) | 0) {
@@ -10902,14 +10879,14 @@ exports.fft_radix4_f64_1024_raw = function (stdlib, foreign, buffer) {
           var y_im3 = (data[daddr_im3 >> 3]);
           // Twiddle addresses
 
-          var taddr_re0 = 0 * k;
-          var taddr_im0 = taddr_re0 + 1024;
-          var taddr_re1 = 1 * k;
-          var taddr_im1 = taddr_re1 + 1024;
-          var taddr_re2 = 2 * k;
-          var taddr_im2 = taddr_re2 + 1024;
-          var taddr_re3 = 3 * k;
-          var taddr_im3 = taddr_re3 + 1024;
+          var taddr_re0 = 16384 + 0 * k;
+          var taddr_im0 = taddr_re0 + 2048;
+          var taddr_re1 = 16384 + 1 * k;
+          var taddr_im1 = taddr_re1 + 2048;
+          var taddr_re2 = 16384 + 2 * k;
+          var taddr_im2 = taddr_re2 + 2048;
+          var taddr_re3 = 16384 + 3 * k;
+          var taddr_im3 = taddr_re3 + 2048;
           // Load twiddles
 
           var sin0 = (data[taddr_re0 >> 3]);
@@ -10922,17 +10899,17 @@ exports.fft_radix4_f64_1024_raw = function (stdlib, foreign, buffer) {
           var cos3 = (data[taddr_im3 >> 3]);
           // complex multiplication
 
-          var x_re0 = (((y_im0) * (sin0)) + ((y_re0) * (sin0)));
-          var x_im0 = (((y_im0) * (cos0)) - ((y_re0) * (cos0)));
+          var x_re0 = (((y_im0) * (sin0)) + ((y_re0) * (cos0)));
+          var x_im0 = (((y_im0) * (cos0)) - ((y_re0) * (sin0)));
 
-          var x_re1 = (((y_im1) * (sin1)) + ((y_re1) * (sin1)));
-          var x_im1 = (((y_im1) * (cos1)) - ((y_re1) * (cos1)));
+          var x_re1 = (((y_im1) * (sin1)) + ((y_re1) * (cos1)));
+          var x_im1 = (((y_im1) * (cos1)) - ((y_re1) * (sin1)));
 
-          var x_re2 = (((y_im2) * (sin2)) + ((y_re2) * (sin2)));
-          var x_im2 = (((y_im2) * (cos2)) - ((y_re2) * (cos2)));
+          var x_re2 = (((y_im2) * (sin2)) + ((y_re2) * (cos2)));
+          var x_im2 = (((y_im2) * (cos2)) - ((y_re2) * (sin2)));
 
-          var x_re3 = (((y_im3) * (sin3)) + ((y_re3) * (sin3)));
-          var x_im3 = (((y_im3) * (cos3)) - ((y_re3) * (cos3)));
+          var x_re3 = (((y_im3) * (sin3)) + ((y_re3) * (cos3)));
+          var x_im3 = (((y_im3) * (cos3)) - ((y_re3) * (sin3)));
 
           // Radix-4 butterfly
 
@@ -10981,7 +10958,6 @@ exports.fft_radix4_f64_1024_raw = function (stdlib, foreign, buffer) {
       step = step >> 2;
       leg = leg << 2;
     }
-    console.log(data);
   }
 
   return {
@@ -11039,39 +11015,32 @@ exports.fft_radix4_f64_64_raw = function (stdlib, foreign, buffer) {
       ileg = 0,
       width = 0;
 
-    console.log(data);
+    // element permutation (base-4 digit reversal)
+    for (i = 0; (i | 0) < 512; i = (i + 8) | 0) {
+      var x = (i | 0) >> 3;
+      j = 0;
+      for (k = 0; (k | 0) < 3; k = (k + 1) | 0) {
+        j = j << 2;
+        j = j | (x & 3);
+        x = x >> 2;
+      }
+      j = j << 3;
+      if ((j | 0) > (i | 0)) {
+        var tmpReal = (data[i >> 3]);
+        data[i >> 3] = (data[j >> 3]);
+        data[j >> 3] = (tmpReal);
 
-    // element permutation
-    // for (i = 0; (i | 0) < 512; i = (i + 8) | 0) {
-    //     // digit reversal
-    //     var x = (i | 0) >> 3;
-    //     j = 0;
-    //     for (k = 0; (k | 0) < 6; k = (k + 1) | 0) {
-    //         j = j << 1;
-    //         j = j | (x & 1);
-    //         x = x >> 1;
-    //     }
-    //     j = j << 3;
-    //     if ((j | 0) > (i | 0)) {
-    //
-    //         var tmpReal = (data[i >> 3]);
-    //         data[i >> 3] = (data[j >> 3]);
-    //         data[j >> 3] = (tmpReal);
-    //
-    //         var tmpImag = (data[((i + 512) | 0) >> 3]);
-    //         data[((i + 512) | 0) >> 3] = (data[((j + 512) | 0) >> 3]);
-    //         data[((j + 512) | 0) >> 3] = (tmpImag);
-    //     }
-    // }
-
+        var tmpImag = (data[((i + 512) | 0) >> 3]);
+        data[((i + 512) | 0) >> 3] = (data[((j + 512) | 0) >> 3]);
+        data[((j + 512) | 0) >> 3] = (tmpImag);
+      }
+    }
 
     var step = 128;
     var leg = 8;
 
     // decimation-in-time
     // data is in normal order
-
-    console.log(data);
 
     for (width = 32; (width | 0) <= 512; width = (width << 2) | 0) {
       // per layer
@@ -11083,7 +11052,7 @@ exports.fft_radix4_f64_64_raw = function (stdlib, foreign, buffer) {
 
       for (i = 0; (i | 0) < 512; i = (i + width) | 0) {
         // per butterfly group
-        k = 1024;
+        k = 0;
         ileg = (i + leg) | 0;
 
         for (j = i; (j | 0) < (ileg | 0); j = (j + 8) | 0) {
@@ -11111,14 +11080,14 @@ exports.fft_radix4_f64_64_raw = function (stdlib, foreign, buffer) {
           var y_im3 = (data[daddr_im3 >> 3]);
           // Twiddle addresses
 
-          var taddr_re0 = 0 * k;
-          var taddr_im0 = taddr_re0 + 64;
-          var taddr_re1 = 1 * k;
-          var taddr_im1 = taddr_re1 + 64;
-          var taddr_re2 = 2 * k;
-          var taddr_im2 = taddr_re2 + 64;
-          var taddr_re3 = 3 * k;
-          var taddr_im3 = taddr_re3 + 64;
+          var taddr_re0 = 1024 + 0 * k;
+          var taddr_im0 = taddr_re0 + 128;
+          var taddr_re1 = 1024 + 1 * k;
+          var taddr_im1 = taddr_re1 + 128;
+          var taddr_re2 = 1024 + 2 * k;
+          var taddr_im2 = taddr_re2 + 128;
+          var taddr_re3 = 1024 + 3 * k;
+          var taddr_im3 = taddr_re3 + 128;
           // Load twiddles
 
           var sin0 = (data[taddr_re0 >> 3]);
@@ -11131,17 +11100,17 @@ exports.fft_radix4_f64_64_raw = function (stdlib, foreign, buffer) {
           var cos3 = (data[taddr_im3 >> 3]);
           // complex multiplication
 
-          var x_re0 = (((y_im0) * (sin0)) + ((y_re0) * (sin0)));
-          var x_im0 = (((y_im0) * (cos0)) - ((y_re0) * (cos0)));
+          var x_re0 = (((y_im0) * (sin0)) + ((y_re0) * (cos0)));
+          var x_im0 = (((y_im0) * (cos0)) - ((y_re0) * (sin0)));
 
-          var x_re1 = (((y_im1) * (sin1)) + ((y_re1) * (sin1)));
-          var x_im1 = (((y_im1) * (cos1)) - ((y_re1) * (cos1)));
+          var x_re1 = (((y_im1) * (sin1)) + ((y_re1) * (cos1)));
+          var x_im1 = (((y_im1) * (cos1)) - ((y_re1) * (sin1)));
 
-          var x_re2 = (((y_im2) * (sin2)) + ((y_re2) * (sin2)));
-          var x_im2 = (((y_im2) * (cos2)) - ((y_re2) * (cos2)));
+          var x_re2 = (((y_im2) * (sin2)) + ((y_re2) * (cos2)));
+          var x_im2 = (((y_im2) * (cos2)) - ((y_re2) * (sin2)));
 
-          var x_re3 = (((y_im3) * (sin3)) + ((y_re3) * (sin3)));
-          var x_im3 = (((y_im3) * (cos3)) - ((y_re3) * (cos3)));
+          var x_re3 = (((y_im3) * (sin3)) + ((y_re3) * (cos3)));
+          var x_im3 = (((y_im3) * (cos3)) - ((y_re3) * (sin3)));
 
           // Radix-4 butterfly
 
@@ -11190,7 +11159,6 @@ exports.fft_radix4_f64_64_raw = function (stdlib, foreign, buffer) {
       step = step >> 2;
       leg = leg << 2;
     }
-    console.log(data);
   }
 
   return {

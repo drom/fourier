@@ -39,12 +39,7 @@ describe('DFT ' + len, function () {
             }
             err /= a.length;
             console.log(label, err);
-            try {
-                expect(err, label).to.be.at.most(0.0000001);
-            } catch (err) {
-                console.log(a);
-                console.log(err);
-            }
+            expect(err, label).to.be.at.most(0.0000001);
         },
         add = function (a, b) { return a + b; };
 
