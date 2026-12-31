@@ -2,6 +2,7 @@
 'use strict';
 
 const Benchmark = require('benchmark');
+const FFT = require('fft.js');
 const fourier = require('../lib');
 
 var suite,
@@ -99,6 +100,29 @@ for (let j = 16; j <= Math.pow(2, 19); j *= 2) {
       };
     })(j),
     fn: function () { fn.transform(); }
+  });
+}
+
+for (const size of [4, 16, 64, 1024]) {
+  suite.add('fft_radix4_f64_' + size + '_raw', {
+    onStart: function () {
+      heap = fourier.custom.alloc(size, 3);
+      fn = fourier.radix4Custom['fft_radix4_f64_' + size + '_raw'](stdlib, null, heap);
+      fn.init();
+    },
+    fn: function () { fn.transform(); }
+  });
+}
+
+for (const size of [16, 64, 1024]) {
+  let fftjs, input, output;
+  suite.add('fft.js_' + size, {
+    onStart: function () {
+      fftjs = new FFT(size);
+      input = fftjs.createComplexArray();
+      output = fftjs.createComplexArray();
+    },
+    fn: function () { fftjs.transform(output, input); }
   });
 }
 
